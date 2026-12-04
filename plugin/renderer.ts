@@ -1,4 +1,5 @@
 import type { StickyMeasurement, StickyState, StyleSnapshot, TableElements } from './type';
+import { claimStickyZIndex, releaseStickyZIndex } from './z-index-registry';
 
 const DEFAULT_FIXED_CLASS_NAME = 'fixed';
 
@@ -18,10 +19,9 @@ export class StickyRenderer {
   /**
    * @description 捕获取消吸顶时需要恢复的内联样式。
    * @param {TableElements} tableElements 已解析的表格元素。
-   * @param {HTMLElement} scrollElement 样式可能被修改的滚动元素。
    * @returns {StyleSnapshot} 内联样式快照。
    */
-  public captureStyles(tableElements: TableElements, scrollElement: HTMLElement): StyleSnapshot {
+  public captureStyles(tableElements: TableElements): StyleSnapshot {
     return {
       header: {
         left: tableElements.tableHeaderElement.style.left,
@@ -35,9 +35,6 @@ export class StickyRenderer {
       placeholder: {
         display: '',
         height: '',
-      },
-      scrollElement: {
-        overflowAnchor: scrollElement.style.overflowAnchor,
       },
     };
   }
@@ -59,7 +56,7 @@ export class StickyRenderer {
    * @returns {void}
    */
   public render(state: StickyState, measurement: StickyMeasurement): void {
-    if (measurement.phase === 'inactive') {
+    if (measurement.phase === 'inactive' || measurement.phase === 'released') {
       this.reset(state);
       return;
     }
@@ -69,13 +66,16 @@ export class StickyRenderer {
     state.placeholderElement.style.height = `${measurement.headerHeight}px`;
 
     const headerStyle = state.tableHeaderElement.style;
+    const zIndex =
+      state.appliedZIndex ?? claimStickyZIndex(state.tableHeaderElement, measurement.zIndex);
+    state.appliedZIndex = zIndex;
     headerStyle.position = 'fixed';
     headerStyle.left = `${measurement.left}px`;
     headerStyle.right = 'auto';
     headerStyle.top = `${measurement.top}px`;
     headerStyle.transition = 'top .16s ease';
     headerStyle.width = `${measurement.width}px`;
-    headerStyle.zIndex = `${measurement.zIndex}`;
+    headerStyle.zIndex = `${zIndex}`;
 
     const activeClass = state.options.activeClass || DEFAULT_FIXED_CLASS_NAME;
     if (!state.tableHeaderElement.classList.contains(activeClass)) {
@@ -89,6 +89,7 @@ export class StickyRenderer {
 
   /**
    * @description 移除吸顶样式，并将表头恢复到自然布局。
+   * 同时失效 z-index 缓存：下一次重新进入吸顶时会重新扫描表格内部层级。
    * @param {StickyState} state 需要重置的吸顶状态。
    * @returns {void}
    */
@@ -98,6 +99,9 @@ export class StickyRenderer {
     Object.assign(state.tableHeaderElement.style, state.styles.header);
     state.placeholderElement.style.display = 'none';
     state.placeholderElement.style.height = '0px';
+    releaseStickyZIndex(state.tableHeaderElement);
+    state.appliedZIndex = null;
+    state.cachedZIndex = null;
 
     if (state.addedFixedClass) {
       state.tableHeaderElement.classList.remove(state.appliedActiveClass);
@@ -105,14 +109,5 @@ export class StickyRenderer {
     }
 
     state.phase = 'inactive';
-  }
-
-  /**
-   * @description 恢复滚动元素上被修改的内联样式。
-   * @param {StickyState} state 包含滚动元素样式快照的吸顶状态。
-   * @returns {void}
-   */
-  public restoreScrollElementStyles(state: StickyState): void {
-    Object.assign(state.scrollContext.element.style, state.styles.scrollElement);
   }
 }

@@ -52,8 +52,8 @@ interface StickyOptions {
 | `scrollTarget` | `string \| HTMLElement \| Window` | 最近可滚动祖先，其次是 `window` | 用于吸顶计算的滚动容器。 |
 | `boundary` | `'table' \| 'scroll-container' \| string \| HTMLElement` | `'table'` | 触达底部后释放吸顶表头的边界元素。 |
 | `observe` | `Array<string \| HTMLElement>` | `[]` | 会影响吸顶位置的元素列表，这些元素尺寸变化时会触发布局重算。 |
-| `strategy` | `'auto' \| 'fixed' \| 'sticky'` | `'auto'` | 预留策略配置，当前实现使用 fixed 定位渲染。 |
-| `zIndex` | `number \| 'auto'` | `'auto'` | 表头吸顶时的层级。 |
+| `strategy` | `'auto' \| 'fixed' \| 'sticky'` | `'auto'` | 预留策略配置，当前实现使用 fixed 定位渲染，显式传入 `'sticky'` 会输出提示并回退。 |
+| `zIndex` | `number \| 'auto'` | `'auto'` | 表头吸顶时的层级；`'auto'` 按表内最大 z-index 推导，多张表头同时吸顶时自动错开。 |
 | `activeClass` | `string` | `'fixed'` | 表头吸顶时附加的 class。 |
 | `top` | `number` | - | 已废弃，作为 `offsetTop` 的兼容别名。 |
 | `parent` | `string` | - | 已废弃，作为 `scrollTarget` 的兼容别名。 |
@@ -103,6 +103,15 @@ app.use(Vue3TableStickyPlugin, {
   }"
 />
 ```
+
+## 多表格页面的选择器规则
+
+页面同时存在多个 `v-sticky` 表格时，选择器会按表格就近解析，而不是全部命中文档里的第一个匹配元素：
+
+- `scrollTarget` 解析为表格最近的匹配祖先（`closest`），同时要求该祖先包含表格，因此嵌套的同名滚动容器会各自命中内层容器。
+- `observe` 和 `boundary` 选择器优先匹配表格自身或祖先；否则在文档候选中取与表格共享最近公共祖先的元素。例如每个 section 各有一个 `.toolbar` 时，每个表格都会绑定自己 section 内的工具栏。
+- 需要跨表格共享同一个监听元素时，直接传 `HTMLElement` 引用即可。
+- `scrollTarget` 指定的元素必须包含表格，否则该配置会被忽略并输出 warning。
 
 ## 构建产物
 

@@ -52,8 +52,8 @@ interface StickyOptions {
 | `scrollTarget` | `string \| HTMLElement \| Window` | Nearest scroll parent, then `window` | Scroll container used for sticky calculations. |
 | `boundary` | `'table' \| 'scroll-container' \| string \| HTMLElement` | `'table'` | Boundary that releases the sticky header when its bottom is reached. |
 | `observe` | `Array<string \| HTMLElement>` | `[]` | Elements whose size changes should trigger layout recalculation. |
-| `strategy` | `'auto' \| 'fixed' \| 'sticky'` | `'auto'` | Reserved strategy option; current engine renders with fixed positioning. |
-| `zIndex` | `number \| 'auto'` | `'auto'` | Sticky header stacking order. |
+| `strategy` | `'auto' \| 'fixed' \| 'sticky'` | `'auto'` | Reserved strategy option; current engine renders with fixed positioning. Explicitly passing `'sticky'` logs a notice and falls back. |
+| `zIndex` | `number \| 'auto'` | `'auto'` | Sticky header stacking order; `'auto'` derives from the largest in-table z-index and staggers automatically when multiple headers stick at once. |
 | `activeClass` | `string` | `'fixed'` | Class added while sticky is active. |
 | `top` | `number` | - | Deprecated alias of `offsetTop`. |
 | `parent` | `string` | - | Deprecated alias of `scrollTarget`. |
@@ -103,6 +103,15 @@ app.use(Vue3TableStickyPlugin, {
   }"
 />
 ```
+
+## Selector Rules on Multi-Table Pages
+
+When multiple `v-sticky` tables exist on the same page, selectors resolve relative to each table instead of all matching the first document element:
+
+- `scrollTarget` resolves to the nearest matching ancestor of the table (`closest`), and that ancestor must contain the table, so nested containers sharing a class each bind to their inner container.
+- `observe` and `boundary` selectors match the table itself or an ancestor first; otherwise the candidate sharing the closest common ancestor with the table wins. For example, when every section has its own `.toolbar`, each table binds to the toolbar inside its own section.
+- To share one watched element across tables, pass an `HTMLElement` reference instead of a selector.
+- The element passed as `scrollTarget` must contain the table; otherwise the option is ignored with a warning.
 
 ## Build Outputs
 

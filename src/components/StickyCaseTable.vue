@@ -6,14 +6,24 @@
     </header>
 
     <div :class="scrollClass">
-      <el-form v-if="showToolbar" inline class="table-top-dom">
-        <el-form-item v-for="formItem in formItems" :key="formItem.id" :label="formItem.label">
-          <el-input placeholder="Approved by" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="addFormItems(1)">添加顶部表单项</el-button>
-        </el-form-item>
-      </el-form>
+      <div v-if="showToolbar" class="table-top-dom">
+        <div class="table-top-dom-head">
+          <span class="table-top-dom-badge">动态表单项 · {{ formItems.length }}</span>
+          <el-button
+            class="table-top-dom-action"
+            type="primary"
+            size="small"
+            @click="addFormItems(1)"
+          >
+            添加顶部表单项
+          </el-button>
+        </div>
+        <el-form inline class="table-top-dom-form">
+          <el-form-item v-for="formItem in formItems" :key="formItem.id" :label="formItem.label">
+            <el-input placeholder="Approved by" />
+          </el-form-item>
+        </el-form>
+      </div>
 
       <el-table
         v-sticky="stickyOptions"

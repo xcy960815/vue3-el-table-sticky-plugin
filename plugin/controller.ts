@@ -132,7 +132,8 @@ export class StickyController {
   }
 
   /**
-   * @description 重新计算布局相关几何信息，并调度一次渲染。
+   * @description 重新计算布局相关几何信息，并调度一次渲染。z-index 缓存只在离开吸顶时
+   * （见 renderer.reset）失效，持续 resize 不会反复触发全表扫描。
    * @param {StickyState} state 需要刷新的吸顶状态。
    * @returns {void}
    */
@@ -140,7 +141,6 @@ export class StickyController {
     if (state.disposed) return;
 
     this.geometry.refreshHeaderOffset(state);
-    state.cachedZIndex = null;
     this.requestUpdate(state);
   }
 

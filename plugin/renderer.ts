@@ -89,6 +89,7 @@ export class StickyRenderer {
 
   /**
    * @description 移除吸顶样式，并将表头恢复到自然布局。
+   * 同时失效 z-index 缓存：下一次重新进入吸顶时会重新扫描表格内部层级。
    * @param {StickyState} state 需要重置的吸顶状态。
    * @returns {void}
    */
@@ -100,6 +101,7 @@ export class StickyRenderer {
     state.placeholderElement.style.height = '0px';
     releaseStickyZIndex(state.tableHeaderElement);
     state.appliedZIndex = null;
+    state.cachedZIndex = null;
 
     if (state.addedFixedClass) {
       state.tableHeaderElement.classList.remove(state.appliedActiveClass);

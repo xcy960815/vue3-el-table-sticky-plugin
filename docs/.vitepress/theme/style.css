@@ -331,20 +331,84 @@
   margin-bottom: 16px;
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
-  border-left: 3px solid var(--vp-c-brand-1);
-  border-radius: 10px;
+  border-radius: 12px;
   box-sizing: border-box;
-  padding: 10px;
+  padding: 14px 16px;
 }
 
-.vp-doc .doc-demo-stage .table-top-dom .el-form-item {
+.vp-doc .doc-demo-stage .table-top-dom-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
   margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--vp-c-divider);
+  gap: 12px;
 }
 
-.vp-doc .doc-demo-stage .table-top-dom .el-form-item__label {
+.vp-doc .doc-demo-stage .table-top-dom-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--vp-c-brand-1);
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font:
+    600 11px/1.4 'SFMono-Regular',
+    ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-action {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-form .el-form-item {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-form .el-form-item__label {
+  display: inline-flex;
+  height: 30px;
+  padding: 0 8px;
+  margin-right: 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-elv);
   color: var(--vp-c-brand-1);
   font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
   font-weight: 600;
+  line-height: 30px;
+  white-space: nowrap;
+  align-items: center;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-form .el-input {
+  width: 160px;
+}
+
+.vp-doc .doc-demo-stage .table-top-dom-form .el-input__wrapper {
+  border-radius: 7px;
 }
 
 .vp-doc .doc-demo-stage .secondary-table {

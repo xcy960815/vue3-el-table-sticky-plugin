@@ -552,17 +552,77 @@ html[data-theme='light'] .icon-sun {
 .table-top-dom {
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 12px;
   box-sizing: border-box;
-  padding: 10px;
+  padding: 14px 16px;
   width: min(100%, 720px);
 }
 
-.table-top-dom .el-form-item__label {
+.table-top-dom-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line-soft);
+  gap: 12px;
+}
+
+.table-top-dom-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.table-top-dom-action {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.table-top-dom-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.table-top-dom-form .el-form-item {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.table-top-dom-form .el-form-item__label {
+  display: inline-flex;
+  height: 30px;
+  padding: 0 8px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-3);
   color: var(--accent-2);
-  font-family: var(--mono);
-  font-weight: 600;
+  font: 600 11px/30px var(--mono);
+  white-space: nowrap;
+  align-items: center;
+}
+
+.table-top-dom-form .el-input {
+  width: 160px;
+}
+
+.table-top-dom-form .el-input__wrapper {
+  border-radius: 7px;
 }
 
 .el-table-sticky {

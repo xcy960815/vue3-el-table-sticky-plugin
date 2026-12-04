@@ -9,9 +9,21 @@ interface OverflowAnchorUsage {
 // 同一滚动容器可能被多个表格共享，引用计数避免各表格的样式快照互相覆盖或提前恢复。
 const overflowAnchorUsages = new WeakMap<HTMLElement, OverflowAnchorUsage>();
 
+// 所有表格实例共享同一个 document 级 MutationObserver，避免每张表各自挂一个
+// subtree:true 的全量 DOM 监听；订阅者集合为空时自动断开，有新订阅者时按需创建。
+type ReparentListener = () => void;
+const reparentListeners = new Set<ReparentListener>();
+let sharedReparentObserver: MutationObserver | null = null;
+
 export class ObserverManager {
   /**
    * @description 绑定滚动、窗口尺寸和监听元素的观察器。
+   * 表头用视口坐标做 fixed 定位，只要表格在视口中的位置变了就需要重算——而这不仅
+   * 由 scrollContext.element 自身的滚动触发，任何更外层容器（包括整页滚动）的滚动
+   * 都会间接移动表格。scroll 事件不冒泡，但捕获阶段会经过 window，所以在 window 上
+   * 加一个捕获阶段的监听即可兜底捕捉页面内任意元素的滚动，避免嵌套滚动容器场景下
+   * 吸顶表头因外层滚动未被感知而与表体错位。scrollContext 本身就是 window 时不必
+   * 重复绑定。
    * @param {StickyState} state 需要观察的吸顶状态。
    * @param {() => void} requestUpdate 用于调度渲染的回调。
    * @param {() => void} refreshLayout 用于重新计算吸顶布局的回调。
@@ -20,16 +32,24 @@ export class ObserverManager {
   public attach(state: StickyState, requestUpdate: () => void, refreshLayout: () => void): void {
     this.acquireOverflowAnchor(state.scrollContext.element);
 
-    const scrollTarget: HTMLElement | Window = state.scrollContext.isWindow
+    const isWindowScroll = state.scrollContext.isWindow;
+    const scrollTarget: HTMLElement | Window = isWindowScroll
       ? window
       : state.scrollContext.element;
 
     scrollTarget.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', refreshLayout);
 
+    if (!isWindowScroll) {
+      window.addEventListener('scroll', requestUpdate, { passive: true, capture: true });
+    }
+
     state.cleanups.push(() => {
       scrollTarget.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', refreshLayout);
+      if (!isWindowScroll) {
+        window.removeEventListener('scroll', requestUpdate, { capture: true });
+      }
       this.releaseOverflowAnchor(state.scrollContext.element);
     });
 
@@ -40,19 +60,33 @@ export class ObserverManager {
 
   /**
    * @description 监听全局 DOM 变动，兜底捕捉表格被搬移出当前滚动容器的情况。纯搬移不改变尺寸，不会触发 ResizeObserver，也不会派发滚动事件，若不主动检查，换容器后的吸顶会静默失效；回调只做轻量 contains 检查，确认失联后才调度重解析。
+   * 所有表格实例共享同一个 document 级 MutationObserver 实例。
    * @param {StickyState} state 需要观察的吸顶状态。
    * @param {() => void} requestUpdate 用于调度渲染（内含滚动上下文重解析）的回调。
    * @returns {void}
    */
   private attachReparentObserver(state: StickyState, requestUpdate: () => void): void {
-    const mutationObserver = new MutationObserver(() => {
+    const listener = () => {
       if (!state.disposed && !state.scrollContext.element.contains(state.tableElement)) {
         requestUpdate();
       }
-    });
+    };
 
-    mutationObserver.observe(document.documentElement, { childList: true, subtree: true });
-    state.cleanups.push(() => mutationObserver.disconnect());
+    if (!sharedReparentObserver) {
+      sharedReparentObserver = new MutationObserver(() => {
+        reparentListeners.forEach((fn) => fn());
+      });
+      sharedReparentObserver.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    reparentListeners.add(listener);
+    state.cleanups.push(() => {
+      reparentListeners.delete(listener);
+      if (reparentListeners.size === 0 && sharedReparentObserver) {
+        sharedReparentObserver.disconnect();
+        sharedReparentObserver = null;
+      }
+    });
   }
 
   /**
@@ -89,6 +123,9 @@ export class ObserverManager {
 
   /**
    * @description 断开所有监听元素的 ResizeObserver 实例。
+   * 之所以不并入 state.cleanups（后者只在整体 dispose/重解析滚动上下文时才清空），
+   * 是因为 observe 目标需要在 updateOptions() 中单独热更新——不影响 scroll/resize/
+   * MutationObserver 等其他监听。两套清理路径是有意为之，并非遗漏。
    * @param {StickyState} state 包含监听观察器的吸顶状态。
    * @returns {void}
    */
